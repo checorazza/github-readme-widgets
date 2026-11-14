@@ -26,11 +26,22 @@ text { font-family: "Segoe UI", Ubuntu, "Helvetica Neue", Arial, sans-serif; }
 @media (prefers-reduced-motion: no-preference) {
   .fade { animation: fade 0.5s linear backwards; }
   .grow { animation: grow 0.8s ease-out backwards; }
-  .rise { animation: rise 0.5s ease-out backwards; }
+  .flicker { animation: flicker 1.8s ease-in-out infinite alternate; }
+  .spark { animation: spark 2.6s ease-out infinite backwards; }
 }
 @keyframes fade { from { opacity: 0; } }
 @keyframes grow { from { transform: scaleX(0); } }
-@keyframes rise { from { transform: scaleY(0); } }
+@keyframes flicker {
+  0% { transform: scale(1, 1); }
+  35% { transform: scale(0.98, 1.03) skewX(1deg); }
+  70% { transform: scale(1.01, 0.98) skewX(-1deg); }
+  100% { transform: scale(0.99, 1.02); }
+}
+@keyframes spark {
+  0% { opacity: 0; transform: translateY(12px); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-22px); }
+}
 </style>
 <rect width="100%" height="100%" rx="10" fill="${theme.background}"/>
 <svg width="100%" height="100%" ${viewBox}>

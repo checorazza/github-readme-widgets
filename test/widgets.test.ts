@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { GET as refresh } from "../api/cron/refresh.js";
+import { formatDate } from "../src/dates.js";
 import { pastel } from "../src/language-colors.js";
 import { formatPercent, renderLanguagesCard } from "../src/languages-card.js";
+import { computeRecords } from "../src/records.js";
 import { topLanguages } from "../src/languages.js";
 import { serveCard } from "../src/respond.js";
-import { formatDate, renderStreakCard } from "../src/streak-card.js";
+import { renderStreakCard } from "../src/streak-card.js";
 import { computeStreaks, todayIn } from "../src/streak.js";
 import { themes } from "../src/theme.js";
 
@@ -21,8 +23,6 @@ afterEach(() => {
 
 test("counts total, current and longest streaks", () => {
   const stats = computeStreaks(days("2026-01-01", [0, 1, 2, 3, 0, 4, 5]), "2026-01-07");
-  assert.equal(stats.total, 15);
-  assert.equal(stats.firstDate, "2026-01-02");
   assert.deepEqual(stats.longest, { length: 3, start: "2026-01-02", end: "2026-01-04" });
   assert.deepEqual(stats.current, { length: 2, start: "2026-01-06", end: "2026-01-07" });
 });
@@ -34,14 +34,7 @@ test("an empty today keeps the streak, an empty yesterday breaks it", () => {
 
 test("ignores days after today and crosses years", () => {
   const stats = computeStreaks(days("2025-12-31", [1, 1, 9]), "2026-01-01");
-  assert.equal(stats.total, 2);
   assert.equal(stats.current.length, 2);
-});
-
-test("handles an account without contributions", () => {
-  const stats = computeStreaks([], "2026-01-01");
-  assert.equal(stats.total, 0);
-  assert.match(renderStreakCard(stats, themes.dark, "2026-01-01"), /contributions since 2026/);
 });
 
 test("today follows the configured time zone", () => {
@@ -106,23 +99,37 @@ test("lays out nine languages in three columns inside the card", () => {
   }
 });
 
-test("draws the last 30 days and highlights the current streak", () => {
-  const stats = computeStreaks(days("2026-01-01", [...Array(38).fill(0), 5, 10]), "2026-02-09");
-  assert.equal(stats.recent.length, 30);
-  const svg = renderStreakCard(stats, themes.dark, "2026-02-09", true);
-  assert.equal(svg.match(/class="rise"/g)?.length, 30);
-  assert.equal(svg.split(`fill="${themes.dark.accent}"`).length - 1, 2);
-  // The best day uses the full height of the chart.
-  assert.match(svg, /height="104.0"/);
+const streakCard = (counts: number[], start = "2026-01-01", wide = true) => {
+  const history = days(start, counts);
+  const today = history.at(-1)?.date ?? start;
+  return renderStreakCard(computeStreaks(history, today), computeRecords(history, today), themes.dark, today, wide);
+};
+
+test("the flame holds the streak and shrinks long numbers", () => {
+  const size = (svg: string, value: number) => Number(new RegExp(`font-size="(\\d+)"[^>]*>${value}<`).exec(svg)?.[1]);
+  assert.ok(size(streakCard([1, 1]), 2) > size(streakCard(Array(120).fill(1)), 120));
+  assert.match(streakCard([1]), />day in a row</);
+  assert.match(streakCard([1, 1]), />days in a row</);
+  assert.match(streakCard([0, 1, 1]), />Since Jan 2</);
 });
 
-test("an empty chart highlights nothing and has valid sizes", () => {
-  const stats = computeStreaks(days("2026-01-01", Array(5).fill(0)), "2026-01-05");
+test("without a streak the flame goes out", () => {
   for (const wide of [true, false]) {
-    const svg = renderStreakCard(stats, themes.light, "2026-01-05", wide);
-    assert.doesNotMatch(svg, /NaN|Infinity|undefined/);
-    assert.ok(!svg.includes(`fill="${themes.light.accent}"`));
+    for (const svg of [streakCard([1, 0, 0], undefined, wide), streakCard([], undefined, wide)]) {
+      assert.match(svg, /Streak on pause/);
+      assert.ok(svg.includes(themes.dark.ember));
+      assert.doesNotMatch(svg, /class="spark"|NaN|undefined|null|Invalid/);
+    }
   }
+});
+
+test("computes records, the earliest wins a tie", () => {
+  const history = [...days("2025-12-30", [4, 0]), ...days("2026-01-01", [4, 1, 0, 2])];
+  assert.deepEqual(computeRecords(history, "2026-01-04"), {
+    bestDay: { date: "2025-12-30", count: 4 },
+    bestMonth: { month: "2026-01", count: 7 },
+    activeDaysThisYear: 3,
+  });
 });
 
 test("rejects unknown parameters without rendering", async () => {

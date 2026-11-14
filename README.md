@@ -1,13 +1,13 @@
 # GitHub README widgets
 
-Two SVG cards for a GitHub profile, hosted on Vercel's free plan and refreshed once a day.
+SVG cards for a GitHub profile, hosted on Vercel's free plan and refreshed once a day.
 
 | Card | URL |
 |---|---|
-| Contribution streak | `/api/streak` |
+| Streak and personal records | `/api/streak` |
 | Top languages | `/api/languages` |
 
-Both are dark by default. Add `?theme=light` for the light version. `?layout=wide&theme=dark` and `?layout=wide&theme=light` fill the width of the page, at the same height. Other parameters are rejected, so nobody can use up the GitHub quota.
+They are dark by default. Add `?theme=light` for the light version. `?layout=wide&theme=dark` and `?layout=wide&theme=light` fill the width of the page, at the same height. Other parameters are rejected, so nobody can use up the GitHub quota.
 
 ## Settings
 

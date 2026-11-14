@@ -19,9 +19,12 @@ const hues: Record<string, number> = {
 };
 
 /** The language's color as a pastel, with the strength the theme's background needs. */
-export function pastel(name: string, githubColor: string, { pastel }: Theme): string {
-  const hue = hues[name] ?? hueOf(githubColor);
-  // Grays have no hue and stay gray.
+export function pastel(name: string, githubColor: string, theme: Theme): string {
+  return pastelHue(hues[name] ?? hueOf(githubColor), theme);
+}
+
+/** Without a hue the result is gray. */
+export function pastelHue(hue: number | undefined, { pastel }: Theme): string {
   return `hsl(${hue ?? 0}, ${hue === undefined ? 0 : pastel.saturation}%, ${pastel.lightness}%)`;
 }
 

@@ -11,15 +11,9 @@ export interface Streak {
 }
 
 export interface StreakStats {
-  total: number;
-  firstDate: string;
   current: Streak;
   longest: Streak;
-  /** The last 30 days, oldest first. */
-  recent: ContributionDay[];
 }
-
-const RECENT_DAYS = 30;
 
 export function todayIn(timeZone: string, now = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -38,13 +32,9 @@ export function computeStreaks(days: ContributionDay[], today: string): StreakSt
   const none: Streak = { length: 0, start: today, end: today };
   let run = none;
   let longest = none;
-  let total = 0;
-  let firstDate: string | undefined;
 
   for (const { date, count } of past) {
     if (count > 0) {
-      total += count;
-      firstDate ??= date;
       run = { length: run.length + 1, start: run.length ? run.start : date, end: date };
       if (run.length > longest.length) longest = run;
     } else if (date !== today) {
@@ -52,5 +42,5 @@ export function computeStreaks(days: ContributionDay[], today: string): StreakSt
       run = none;
     }
   }
-  return { total, firstDate: firstDate ?? today, current: run, longest, recent: past.slice(-RECENT_DAYS) };
+  return { current: run, longest };
 }
