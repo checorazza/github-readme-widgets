@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub README widgets</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  section { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; padding: 32px 16px; }
+  .dark { background: #0d1117; }
+  img { max-width: 100%; height: auto; }
+</style>
+<section>
+  <img src="/api/streak?theme=light" alt="GitHub streak, light">
+  <img src="/api/languages?theme=light" alt="Top languages, light">
+</section>
+<section class="dark">
+  <img src="/api/streak?theme=dark" alt="GitHub streak, dark">
+  <img src="/api/languages?theme=dark" alt="Top languages, dark">
+</section>
+</html>

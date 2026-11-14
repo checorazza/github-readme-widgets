@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { afterEach, test } from "node:test";
+import { GET as refresh } from "../api/cron/refresh.js";
+import { formatPercent, renderLanguagesCard } from "../src/languages-card.js";
+import { topLanguages } from "../src/languages.js";
+import { serveCard } from "../src/respond.js";
+import { formatDate, renderStreakCard } from "../src/streak-card.js";
+import { computeStreaks, todayIn } from "../src/streak.js";
+import { themes } from "../src/theme.js";
+
+const days = (start: string, counts: number[]) =>
+  counts.map((count, i) => ({
+    date: new Date(Date.parse(start) + i * 86_400_000).toISOString().slice(0, 10),
+    count,
+  }));
+
+afterEach(() => {
+  delete process.env.CRON_SECRET;
+});
+
+test("counts total, current and longest streaks", () => {
+  const stats = computeStreaks(days("2026-01-01", [0, 1, 2, 3, 0, 4, 5]), "2026-01-07");
+  assert.equal(stats.total, 15);
+  assert.equal(stats.firstDate, "2026-01-02");
+  assert.deepEqual(stats.longest, { length: 3, start: "2026-01-02", end: "2026-01-04" });
+  assert.deepEqual(stats.current, { length: 2, start: "2026-01-06", end: "2026-01-07" });
+});
+
+test("an empty today keeps the streak, an empty yesterday breaks it", () => {
+  assert.equal(computeStreaks(days("2026-01-01", [1, 1, 0]), "2026-01-03").current.length, 2);
+  assert.equal(computeStreaks(days("2026-01-01", [1, 1, 0, 0]), "2026-01-04").current.length, 0);
+});
+
+test("ignores days after today and crosses years", () => {
+  const stats = computeStreaks(days("2025-12-31", [1, 1, 9]), "2026-01-01");
+  assert.equal(stats.total, 2);
+  assert.equal(stats.current.length, 2);
+});
+
+test("handles an account without contributions", () => {
+  const stats = computeStreaks([], "2026-01-01");
+  assert.equal(stats.total, 0);
+  assert.match(renderStreakCard(stats, themes.dark, "2026-01-01"), /No contributions yet/);
+});
+
+test("today follows the configured time zone", () => {
+  const now = new Date("2026-01-02T02:00:00Z");
+  assert.equal(todayIn("America/Argentina/Buenos_Aires", now), "2026-01-01");
+  assert.equal(todayIn("UTC", now), "2026-01-02");
+});
+
+test("shows the year only for other years", () => {
+  assert.equal(formatDate("2026-08-01", "2026"), "Aug 1");
+  assert.equal(formatDate("2025-08-01", "2026"), "Aug 1, 2025");
+});
+
+test("adds languages across repos, hides and limits them", () => {
+  const repo = (languages: [string, number][]) => ({
+    isPrivate: false,
+    languages: languages.map(([name, size]) => ({ name, size, color: null })),
+  });
+  const repos = [repo([["Python", 50], ["HTML", 900]]), repo([["Python", 25], ["Go", 20], ["C", 5]])];
+  const result = topLanguages(repos, 2, ["html"]);
+  assert.deepEqual(result.map(({ name, percent }) => [name, percent]), [["Python", 75], ["Go", 20]]);
+  assert.deepEqual(topLanguages([], 6), []);
+});
+
+test("escapes text in the SVG", () => {
+  const svg = renderLanguagesCard([{ name: "A<B&C", color: "#fff", percent: 0.01 }], themes.light);
+  assert.match(svg, /A&lt;B&amp;C/);
+  assert.match(svg, /&lt;0\.1%/);
+  assert.equal(formatPercent(65.34), "65.3%");
+});
+
+test("rejects unknown parameters without rendering", async () => {
+  let rendered = false;
+  const render = async () => ((rendered = true), "<svg/>");
+  for (const search of ["?x=1", "?theme=pink", "?theme=dark&x=1"]) {
+    assert.equal((await serveCard(new Request(`https://x.test/${search}`), render)).status, 400);
+  }
+  assert.equal(rendered, false);
+  assert.equal((await serveCard(new Request("https://x.test/?theme=light"), render)).status, 200);
+});
+
+test("a GitHub failure is an uncached 502 that hides details", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const response = await serveCard(new Request("https://x.test/"), async () => {
+    throw new Error("secret detail");
+  });
+  assert.equal(response.status, 502);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.doesNotMatch(await response.text(), /secret/);
+});
+
+test("the cron needs its secret", async () => {
+  const call = (authorization: string) =>
+    refresh(new Request("https://x.test/", { headers: { authorization } }));
+  assert.equal((await call("Bearer undefined")).status, 401);
+  process.env.CRON_SECRET = "right";
+  assert.equal((await call("Bearer wrong")).status, 401);
+});
