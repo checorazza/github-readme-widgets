@@ -2,8 +2,29 @@ import type { Streak, StreakStats } from "./streak.js";
 import { card } from "./svg.js";
 import type { Theme } from "./theme.js";
 
-const FLAME =
-  "M 1.5 0.67 C 1.5 0.67 2.24 3.32 2.24 5.47 C 2.24 7.53 0.89 9.2 -1.17 9.2 C -3.23 9.2 -4.79 7.53 -4.79 5.47 L -4.76 5.11 C -6.78 7.51 -8 10.62 -8 13.99 C -8 18.41 -4.42 22 0 22 C 4.42 22 8 18.41 8 13.99 C 8 8.6 5.41 3.79 1.5 0.67 Z M -0.29 19 C -2.07 19 -3.51 17.6 -3.51 15.86 C -3.51 14.24 -2.46 13.1 -0.7 12.74 C 1.07 12.38 2.9 11.53 3.92 10.16 C 4.31 11.45 4.51 12.81 4.51 14.2 C 4.51 16.85 2.36 19 -0.29 19 Z";
+interface Layout {
+  streak: { x: number; y: number; size: number };
+  range?: { x: number; y: number };
+  total: { x: number; y: number };
+  longest: { x: number; y: number };
+  chart: { left: number; right: number; bottom: number; height: number };
+}
+
+const layouts: Record<"wide" | "regular", Layout> = {
+  wide: {
+    streak: { x: 32, y: 104, size: 84 },
+    range: { x: 32, y: 160 },
+    total: { x: 300, y: 70 },
+    longest: { x: 300, y: 138 },
+    chart: { left: 446, right: 814, bottom: 140, height: 104 },
+  },
+  regular: {
+    streak: { x: 24, y: 78, size: 64 },
+    total: { x: 246, y: 58 },
+    longest: { x: 380, y: 58 },
+    chart: { left: 24, right: 471, bottom: 158, height: 58 },
+  },
+};
 
 /** The year is shown only when it is not the current one. */
 export function formatDate(date: string, currentYear: string): string {
@@ -16,33 +37,50 @@ export function formatDate(date: string, currentYear: string): string {
 }
 
 export function renderStreakCard(stats: StreakStats, theme: Theme, today: string, wide = false): string {
+  const { streak, range, total, longest, chart } = layouts[wide ? "wide" : "regular"];
+  const { current } = stats;
   const number = (value: number) => value.toLocaleString("en-US");
   const date = (value: string) => formatDate(value, today.slice(0, 4));
-  const range = ({ length, start, end }: Streak) =>
-    length === 0 ? "No contributions yet" : start === end ? date(start) : `${date(start)} - ${date(end)}`;
-  const currentRange = stats.current.length === 0 ? "Starts with your next one" : range(stats.current);
+  const days = (count: number) => (count === 1 ? "day" : "days");
+  const span = ({ start, end }: Streak) => (start === end ? date(start) : `${date(start)} - ${date(end)}`);
 
-  const side = (x: number, value: number, label: string, detail: string, delay: number) => `
-<g class="fade" style="animation-delay: ${delay}s" text-anchor="middle">
-<text x="${x}" y="80" font-size="28" font-weight="700" fill="${theme.number}">${number(value)}</text>
-<text x="${x}" y="116" font-size="14" fill="${theme.label}">${label}</text>
-<text x="${x}" y="146" font-size="12" fill="${theme.label}">${detail}</text>
+  const value = number(current.length);
+  // SVG text cannot be measured here. Digits are about 0.56 of the font size wide.
+  const labelX = Math.round(streak.x + value.length * streak.size * 0.56 + 12);
+  const stat = ({ x, y }: { x: number; y: number }, text: string, label: string, delay: number) => `
+<g class="fade" style="animation-delay: ${delay}s">
+<text x="${x}" y="${y}" font-size="24" font-weight="700" fill="${theme.text}">${text}</text>
+<text x="${x}" y="${y + 20}" font-size="14" fill="${theme.muted}">${label}</text>
 </g>`;
+
+  const step = (chart.right - chart.left) / stats.recent.length;
+  const highest = Math.max(1, ...stats.recent.map(({ count }) => count));
+  const bars = stats.recent.map(({ date: day, count }, i) => {
+    // Days without contributions keep a thin mark, so the gaps are readable.
+    const height = count === 0 ? 3 : Math.max(6, (count / highest) * chart.height);
+    const inStreak = current.length > 0 && day >= current.start && day <= current.end;
+    const x = chart.left + i * step;
+    return `<rect class="rise" style="animation-delay: ${(0.2 + i * 0.02).toFixed(2)}s; transform-origin: 0 ${chart.bottom}px" x="${x.toFixed(1)}" y="${(chart.bottom - height).toFixed(1)}" width="${(step * 0.7).toFixed(1)}" height="${height.toFixed(1)}" rx="2" fill="${inStreak ? theme.accent : theme.bar}"/>`;
+  });
+  const lastBarEnd = chart.right - step * 0.3;
+  const captions = stats.recent.length
+    ? `<text x="${chart.left}" y="${chart.bottom + 22}" font-size="14" fill="${theme.muted}">${date(stats.recent[0]!.date)}</text>
+<text x="${lastBarEnd.toFixed(1)}" y="${chart.bottom + 22}" font-size="14" text-anchor="end" fill="${theme.muted}">${date(stats.recent.at(-1)!.date)}</text>`
+    : "";
 
   return card(
     theme,
-    `${number(stats.total)} total contributions, current streak ${stats.current.length} days, longest streak ${stats.longest.length} days`,
-    `<defs><mask id="ring"><rect width="495" height="195" fill="white"/><ellipse cx="247.5" cy="32" rx="13" ry="18" fill="black"/></mask></defs>
-<path d="M165 28V170M330 28V170" stroke="${theme.divider}"/>
-${side(82.5, stats.total, "Total Contributions", `${formatDate(stats.firstDate, "none")} - Present`, 0.2)}
-<g class="fade" text-anchor="middle">
-<circle cx="247.5" cy="71" r="40" fill="none" stroke="${theme.accent}" stroke-width="5" mask="url(#ring)"/>
-<path d="${FLAME}" transform="translate(247.5 19.5)" fill="${theme.icon}"/>
-<text x="247.5" y="80" font-size="28" font-weight="700" fill="${theme.number}">${number(stats.current.length)}</text>
-<text x="247.5" y="140" font-size="14" font-weight="700" fill="${theme.label}">Current Streak</text>
-<text x="247.5" y="166" font-size="12" fill="${theme.label}">${currentRange}</text>
+    `Current streak ${value} ${days(current.length)}, longest streak ${number(stats.longest.length)} ${days(stats.longest.length)}, ${number(stats.total)} contributions since ${stats.firstDate.slice(0, 4)}`,
+    `<g class="fade">
+<text x="${streak.x}" y="${streak.y}" font-size="${streak.size}" font-weight="700" fill="${theme.text}">${value}</text>
+<text x="${labelX}" y="${streak.y - 22}" font-size="18" fill="${theme.text}">${days(current.length)}</text>
+<text x="${labelX}" y="${streak.y}" font-size="14" fill="${theme.muted}">current streak</text>
+${range ? `<text x="${range.x}" y="${range.y}" font-size="14" fill="${theme.muted}">${current.length ? span(current) : "Starts with your next contribution"}</text>` : ""}
 </g>
-${side(412.5, stats.longest.length, "Longest Streak", range(stats.longest), 0.4)}`,
+${stat(total, number(stats.total), "contributions", 0.1)}
+${stat(longest, number(stats.longest.length), "longest streak", 0.2)}
+${bars.join("\n")}
+${captions}`,
     wide,
   );
 }

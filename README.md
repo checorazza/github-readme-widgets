@@ -7,7 +7,7 @@ Two SVG cards for a GitHub profile, hosted on Vercel's free plan and refreshed o
 | Contribution streak | `/api/streak` |
 | Top languages | `/api/languages` |
 
-Both are dark by default. Add `?theme=light` for the light version. `?layout=wide&theme=dark` and `?layout=wide&theme=light` stretch only the background, to fill the width of the page. Other parameters are rejected, so nobody can use up the GitHub quota.
+Both are dark by default. Add `?theme=light` for the light version. `?layout=wide&theme=dark` and `?layout=wide&theme=light` fill the width of the page, at the same height. Other parameters are rejected, so nobody can use up the GitHub quota.
 
 ## Settings
 
@@ -40,18 +40,18 @@ When the token expires, the cards keep their last cached version for a while and
 
 ## Use in a profile
 
-Replace `YOUR-PROJECT` with the Vercel domain. Phones get the regular card and larger screens the wide one:
+Replace `YOUR-PROJECT` with the Vercel domain. Phones and tablets get the regular card, and larger screens the wide one:
 
 ```html
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: light)" srcset="https://YOUR-PROJECT.vercel.app/api/streak?theme=light">
-  <source media="(max-width: 600px)" srcset="https://YOUR-PROJECT.vercel.app/api/streak?theme=dark">
+  <source media="(max-width: 1011px) and (prefers-color-scheme: light)" srcset="https://YOUR-PROJECT.vercel.app/api/streak?theme=light">
+  <source media="(max-width: 1011px)" srcset="https://YOUR-PROJECT.vercel.app/api/streak?theme=dark">
   <source media="(prefers-color-scheme: light)" srcset="https://YOUR-PROJECT.vercel.app/api/streak?layout=wide&theme=light">
   <img width="100%" src="https://YOUR-PROJECT.vercel.app/api/streak?layout=wide&theme=dark" alt="GitHub streak">
 </picture>
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: light)" srcset="https://YOUR-PROJECT.vercel.app/api/languages?theme=light">
-  <source media="(max-width: 600px)" srcset="https://YOUR-PROJECT.vercel.app/api/languages?theme=dark">
+  <source media="(max-width: 1011px) and (prefers-color-scheme: light)" srcset="https://YOUR-PROJECT.vercel.app/api/languages?theme=light">
+  <source media="(max-width: 1011px)" srcset="https://YOUR-PROJECT.vercel.app/api/languages?theme=dark">
   <source media="(prefers-color-scheme: light)" srcset="https://YOUR-PROJECT.vercel.app/api/languages?layout=wide&theme=light">
   <img width="100%" src="https://YOUR-PROJECT.vercel.app/api/languages?layout=wide&theme=dark" alt="Top languages">
 </picture>

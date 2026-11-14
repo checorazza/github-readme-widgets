@@ -41,7 +41,7 @@ test("ignores days after today and crosses years", () => {
 test("handles an account without contributions", () => {
   const stats = computeStreaks([], "2026-01-01");
   assert.equal(stats.total, 0);
-  assert.match(renderStreakCard(stats, themes.dark, "2026-01-01"), /No contributions yet/);
+  assert.match(renderStreakCard(stats, themes.dark, "2026-01-01"), /contributions since 2026/);
 });
 
 test("today follows the configured time zone", () => {
@@ -93,15 +93,36 @@ test("lays out nine languages in three columns inside the card", () => {
     color: "#3572A5",
     percent,
   }));
-  const svg = renderLanguagesCard(languages, themes.dark);
-  const dots = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)"/g)];
-  assert.equal(new Set(dots.map((dot) => dot[1])).size, 3);
-  assert.equal(new Set(dots.map((dot) => dot[2])).size, 3);
-  assert.match(svg, />Jupyter Not…</);
-  const bar = [...svg.matchAll(/width="([\d.]+)" height="10" fill="hsl/g)].map((match) => Number(match[1]));
-  assert.equal(bar.length, 9);
-  assert.ok(Math.min(...bar) > 5);
-  assert.ok(Math.abs(bar.reduce((sum, width) => sum + width, 0) - 445 * 0.991) < 0.1);
+  for (const [wide, width] of [[true, 846], [false, 495]] as const) {
+    const svg = renderLanguagesCard(languages, themes.dark, wide);
+    const marks = [...svg.matchAll(/<rect x="([\d.]+)" y="(\d+)" width="12" height="12"/g)];
+    assert.equal(new Set(marks.map((mark) => mark[1])).size, 3);
+    assert.equal(new Set(marks.map((mark) => mark[2])).size, 3);
+    const bar = [...svg.matchAll(/<rect x="([\d.]+)" y="58" width="([\d.]+)"/g)];
+    assert.equal(bar.length, 9);
+    assert.ok(Math.min(...bar.map((segment) => Number(segment[2]))) > 4);
+    assert.ok(Number(bar.at(-1)![1]) + Number(bar.at(-1)![2]) < width - 20);
+    assert.match(svg, wide ? />Jupyter Notebook</ : />Jupyter No…</);
+  }
+});
+
+test("draws the last 30 days and highlights the current streak", () => {
+  const stats = computeStreaks(days("2026-01-01", [...Array(38).fill(0), 5, 10]), "2026-02-09");
+  assert.equal(stats.recent.length, 30);
+  const svg = renderStreakCard(stats, themes.dark, "2026-02-09", true);
+  assert.equal(svg.match(/class="rise"/g)?.length, 30);
+  assert.equal(svg.split(`fill="${themes.dark.accent}"`).length - 1, 2);
+  // The best day uses the full height of the chart.
+  assert.match(svg, /height="104.0"/);
+});
+
+test("an empty chart highlights nothing and has valid sizes", () => {
+  const stats = computeStreaks(days("2026-01-01", Array(5).fill(0)), "2026-01-05");
+  for (const wide of [true, false]) {
+    const svg = renderStreakCard(stats, themes.light, "2026-01-05", wide);
+    assert.doesNotMatch(svg, /NaN|Infinity|undefined/);
+    assert.ok(!svg.includes(`fill="${themes.light.accent}"`));
+  }
 });
 
 test("rejects unknown parameters without rendering", async () => {

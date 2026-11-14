@@ -15,7 +15,11 @@ export interface StreakStats {
   firstDate: string;
   current: Streak;
   longest: Streak;
+  /** The last 30 days, oldest first. */
+  recent: ContributionDay[];
 }
+
+const RECENT_DAYS = 30;
 
 export function todayIn(timeZone: string, now = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -48,5 +52,5 @@ export function computeStreaks(days: ContributionDay[], today: string): StreakSt
       run = none;
     }
   }
-  return { total, firstDate: firstDate ?? today, current: run, longest };
+  return { total, firstDate: firstDate ?? today, current: run, longest, recent: past.slice(-RECENT_DAYS) };
 }
