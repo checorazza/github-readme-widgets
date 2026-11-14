@@ -15,7 +15,7 @@ export function formatDate(date: string, currentYear: string): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
-export function renderStreakCard(stats: StreakStats, theme: Theme, today: string): string {
+export function renderStreakCard(stats: StreakStats, theme: Theme, today: string, wide = false): string {
   const number = (value: number) => value.toLocaleString("en-US");
   const date = (value: string) => formatDate(value, today.slice(0, 4));
   const range = ({ length, start, end }: Streak) =>
@@ -43,5 +43,6 @@ ${side(82.5, stats.total, "Total Contributions", `${formatDate(stats.firstDate, 
 <text x="247.5" y="166" font-size="12" fill="${theme.label}">${currentRange}</text>
 </g>
 ${side(412.5, stats.longest.length, "Longest Streak", range(stats.longest), 0.4)}`,
+    wide,
   );
 }

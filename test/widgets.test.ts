@@ -66,6 +66,14 @@ test("adds languages across repos, hides and limits them", () => {
   assert.deepEqual(topLanguages([], 6), []);
 });
 
+test("regular cards scale in proportion, wide ones keep their height", () => {
+  const root = (svg: string) => svg.slice(0, svg.indexOf(">"));
+  assert.match(root(renderLanguagesCard([], themes.dark)), /width="495" height="195" viewBox="0 0 495 195"/);
+  const wide = root(renderLanguagesCard([], themes.dark, true));
+  assert.match(wide, /width="100%" height="195"/);
+  assert.doesNotMatch(wide, /viewBox/);
+});
+
 test("escapes text in the SVG", () => {
   const svg = renderLanguagesCard([{ name: "A<B&C", color: "#fff", percent: 0.01 }], themes.light);
   assert.match(svg, /A&lt;B&amp;C/);
@@ -99,7 +107,7 @@ test("lays out nine languages in three columns inside the card", () => {
 test("rejects unknown parameters without rendering", async () => {
   let rendered = false;
   const render = async () => ((rendered = true), "<svg/>");
-  for (const search of ["?x=1", "?theme=pink", "?theme=dark&x=1"]) {
+  for (const search of ["?x=1", "?theme=pink", "?theme=dark&x=1", "?layout=wide"]) {
     assert.equal((await serveCard(new Request(`https://x.test/${search}`), render)).status, 400);
   }
   assert.equal(rendered, false);

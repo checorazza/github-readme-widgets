@@ -10,8 +10,13 @@ export function escapeXml(text: string): string {
   );
 }
 
-export function card(theme: Theme, title: string, body: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-labelledby="title">
+/**
+ * A wide card is always 195 tall. Its background fills the width of the <img>, with the
+ * content centered at its normal size. A regular card keeps its proportions when scaled.
+ */
+export function card(theme: Theme, title: string, body: string, wide = false): string {
+  const size = wide ? `width="100%" height="${HEIGHT}"` : `width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}"`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" ${size} role="img" aria-labelledby="title">
 <title id="title">${escapeXml(title)}</title>
 <style>
 text { font-family: "Segoe UI", Ubuntu, "Helvetica Neue", Arial, sans-serif; }
@@ -23,7 +28,9 @@ text { font-family: "Segoe UI", Ubuntu, "Helvetica Neue", Arial, sans-serif; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes grow { from { transform: scaleX(0); } }
 </style>
-<rect width="${WIDTH}" height="${HEIGHT}" rx="4.5" fill="${theme.background}"/>
+<rect width="100%" height="100%" rx="4.5" fill="${theme.background}"/>
+<svg width="100%" height="100%" viewBox="0 0 ${WIDTH} ${HEIGHT}">
 ${body}
+</svg>
 </svg>`;
 }

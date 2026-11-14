@@ -27,11 +27,11 @@ function segmentWidths(languages: LanguageShare[]): number[] {
   return widths.map((width) => width * scale);
 }
 
-export function renderLanguagesCard(languages: LanguageShare[], theme: Theme): string {
+export function renderLanguagesCard(languages: LanguageShare[], theme: Theme, wide = false): string {
   const title = `<text class="fade" x="${MARGIN}" y="40" font-size="18" font-weight="700" fill="${theme.label}">Top Languages</text>`;
   if (languages.length === 0) {
     return card(theme, "Top languages: no data yet", `${title}
-<text x="${MARGIN}" y="105" font-size="14" fill="${theme.number}">No code to show yet</text>`);
+<text x="${MARGIN}" y="105" font-size="14" fill="${theme.number}">No code to show yet</text>`, wide);
   }
 
   let x = MARGIN;
@@ -66,5 +66,5 @@ export function renderLanguagesCard(languages: LanguageShare[], theme: Theme): s
 <rect x="${MARGIN}" y="60" width="${BAR_WIDTH}" height="10" fill="${theme.divider}" opacity="0.3"/>
 <g class="grow" style="transform-origin: ${MARGIN}px 0">${segments.join("")}${separators.join("")}</g>
 </g>
-${legend.join("\n")}`);
+${legend.join("\n")}`, wide);
 }

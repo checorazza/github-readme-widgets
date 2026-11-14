@@ -1,5 +1,14 @@
 import { themes, type Theme } from "./theme.js";
 
+// Each distinct query string is a separate cache entry, so only known ones may reach GitHub.
+const variants: Record<string, { theme: Theme; wide: boolean }> = {
+  "": { theme: themes.dark, wide: false },
+  "?theme=dark": { theme: themes.dark, wide: false },
+  "?theme=light": { theme: themes.light, wide: false },
+  "?layout=wide&theme=dark": { theme: themes.dark, wide: true },
+  "?layout=wide&theme=light": { theme: themes.light, wide: true },
+};
+
 export const CACHE_TAG = "widgets";
 
 /**
@@ -7,14 +16,13 @@ export const CACHE_TAG = "widgets";
  * keeps showing the last good card if GitHub fails. Browsers and GitHub's image proxy
  * hold it for an hour at most.
  */
-export async function serveCard(request: Request, render: (theme: Theme) => Promise<string>): Promise<Response> {
-  // Each distinct query string is a separate cache entry, so only known ones may reach GitHub.
+export async function serveCard(request: Request, render: (theme: Theme, wide: boolean) => Promise<string>): Promise<Response> {
   const { search } = new URL(request.url);
-  const theme = { "": themes.dark, "?theme=dark": themes.dark, "?theme=light": themes.light }[search];
-  if (!theme) return error(400, "Only ?theme=dark or ?theme=light is supported");
+  const variant = Object.hasOwn(variants, search) ? variants[search] : undefined;
+  if (!variant) return error(400, `Supported: ${Object.keys(variants).filter(Boolean).join(", ")}`);
 
   try {
-    return new Response(await render(theme), {
+    return new Response(await render(variant.theme, variant.wide), {
       headers: {
         "Content-Type": "image/svg+xml; charset=utf-8",
         "Cache-Control": "public, max-age=3600",
