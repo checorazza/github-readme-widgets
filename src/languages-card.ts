@@ -1,3 +1,4 @@
+import { pastel } from "./language-colors.js";
 import type { LanguageShare } from "./languages.js";
 import { card, escapeXml, WIDTH } from "./svg.js";
 import type { Theme } from "./theme.js";
@@ -21,9 +22,9 @@ export function renderLanguagesCard(languages: LanguageShare[], theme: Theme): s
   const segments: string[] = [];
   // Drawn on top, they keep neighbours with similar colors apart, like Python and TypeScript.
   const separators: string[] = [];
-  for (const { color, percent } of languages) {
+  for (const { name, color, percent } of languages) {
     const width = (percent / 100) * BAR_WIDTH;
-    segments.push(`<rect x="${x.toFixed(2)}" y="60" width="${width.toFixed(2)}" height="10" fill="${escapeXml(color)}"/>`);
+    segments.push(`<rect x="${x.toFixed(2)}" y="60" width="${width.toFixed(2)}" height="10" fill="${pastel(name, color, theme)}"/>`);
     if (x > MARGIN) {
       separators.push(`<rect x="${(x - 1).toFixed(2)}" y="60" width="2" height="10" fill="${theme.background}"/>`);
     }
@@ -35,7 +36,7 @@ export function renderLanguagesCard(languages: LanguageShare[], theme: Theme): s
     const left = MARGIN + Math.floor(i / rows) * COLUMN_WIDTH;
     const y = 104 + (i % rows) * 28;
     return `<g class="fade" style="animation-delay: ${(0.2 + i * 0.1).toFixed(1)}s" font-size="14">
-<circle cx="${left + 6}" cy="${y - 5}" r="6" fill="${escapeXml(color)}"/>
+<circle cx="${left + 6}" cy="${y - 5}" r="6" fill="${pastel(name, color, theme)}"/>
 <text x="${left + 20}" y="${y}" fill="${theme.number}">${escapeXml(name)}</text>
 <text x="${left + 213}" y="${y}" text-anchor="end" fill="${theme.label}">${escapeXml(formatPercent(percent))}</text>
 </g>`;

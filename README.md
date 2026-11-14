@@ -12,7 +12,8 @@ Both are dark by default. Add `?theme=light` for the light version. Other parame
 ## Settings
 
 - `src/config.ts`: user, time zone, number of languages and languages to hide.
-- `src/theme.ts`: colors.
+- `src/theme.ts`: card colors.
+- `src/language-colors.ts`: pastel color of each language.
 - `vercel.json`: refresh time, in UTC. `0 3 * * *` is midnight in Argentina.
 
 Languages are measured in bytes across all repositories the user owns, private ones included and forks excluded. Only names and percentages are published.

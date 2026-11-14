@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { GET as refresh } from "../api/cron/refresh.js";
+import { pastel } from "../src/language-colors.js";
 import { formatPercent, renderLanguagesCard } from "../src/languages-card.js";
 import { topLanguages } from "../src/languages.js";
 import { serveCard } from "../src/respond.js";
@@ -70,6 +71,12 @@ test("escapes text in the SVG", () => {
   assert.match(svg, /A&lt;B&amp;C/);
   assert.match(svg, /&lt;0\.1%/);
   assert.equal(formatPercent(65.34), "65.3%");
+});
+
+test("language colors are pastel, with GitHub's hue for unlisted ones", () => {
+  assert.equal(pastel("Python", "#3572A5", themes.dark), "hsl(208, 75%, 81%)");
+  assert.equal(pastel("Unlisted", "#00FF00", themes.light), "hsl(120, 62%, 70%)");
+  assert.equal(pastel("Unlisted", "#858585", themes.dark), "hsl(0, 0%, 81%)");
 });
 
 test("rejects unknown parameters without rendering", async () => {
