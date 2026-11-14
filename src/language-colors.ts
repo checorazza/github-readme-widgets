@@ -11,10 +11,10 @@ const hues: Record<string, number> = {
   JavaScript: 48,
   Java: 26,
   HTML: 4,
-  SCSS: 345,
+  SCSS: 180,
   Shell: 140,
   Batchfile: 95,
-  Dockerfile: 185,
+  Dockerfile: 225,
   "Visual Basic 6.0": 235,
 };
 

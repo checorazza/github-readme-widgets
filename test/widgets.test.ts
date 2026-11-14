@@ -79,6 +79,23 @@ test("language colors are pastel, with GitHub's hue for unlisted ones", () => {
   assert.equal(pastel("Unlisted", "#858585", themes.dark), "hsl(0, 0%, 81%)");
 });
 
+test("lays out nine languages in three columns inside the card", () => {
+  const languages = [90, 4, 2, 1, 1, 0.5, 0.5, 0.05, 0.05].map((percent, i) => ({
+    name: i === 0 ? "Jupyter Notebook" : `L${i}`,
+    color: "#3572A5",
+    percent,
+  }));
+  const svg = renderLanguagesCard(languages, themes.dark);
+  const dots = [...svg.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)"/g)];
+  assert.equal(new Set(dots.map((dot) => dot[1])).size, 3);
+  assert.equal(new Set(dots.map((dot) => dot[2])).size, 3);
+  assert.match(svg, />Jupyter Not…</);
+  const bar = [...svg.matchAll(/width="([\d.]+)" height="10" fill="hsl/g)].map((match) => Number(match[1]));
+  assert.equal(bar.length, 9);
+  assert.ok(Math.min(...bar) > 5);
+  assert.ok(Math.abs(bar.reduce((sum, width) => sum + width, 0) - 445 * 0.991) < 0.1);
+});
+
 test("rejects unknown parameters without rendering", async () => {
   let rendered = false;
   const render = async () => ((rendered = true), "<svg/>");
